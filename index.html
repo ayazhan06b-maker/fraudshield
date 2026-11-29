@@ -1,0 +1,846 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudShield — Online Protection</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#101d35">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#17243b}
+header{
+  background:#101d35;
+  color:white;
+  padding:20px 5%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:15px;
+}
+
+nav{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:5px;
+  width:100%;
+}
+
+nav button{
+  background:#20324e;
+  border:0;
+  color:white;
+  padding:10px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:14px;
+}
+
+nav button:hover{
+  color:#55d6a4;
+}
+
+@media(max-width:480px){
+  .hero h1{font-size:28px}
+  main{padding:0 12px}
+  .panel,.card{padding:17px}
+  .input-row{flex-direction:column}
+  .input-row button{width:100%}
+  nav button{font-size:12px;padding:9px 10px}
+}
+nav button:hover{color:#55d6a4}
+main{max-width:1050px;margin:35px auto;padding:0 20px}
+.page{display:none}.page.active{display:block}
+.hero{text-align:center;padding:35px 15px}
+.hero h1{font-size:38px;margin-bottom:12px}
+.hero p{color:#65738a;font-size:17px}
+.panel,.card{background:white;border-radius:16px;padding:25px;margin:18px 0;box-shadow:0 5px 20px #1a2b4610}
+.input-row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:200px;padding:15px;border:1px solid #d5dce7;border-radius:9px;font-size:16px}
+.primary{background:#087f62;color:white;border:0;border-radius:9px;padding:14px 22px;cursor:pointer;font-weight:bold}
+.primary:hover{background:#06684f}
+.secondary{background:#e8f6f1;color:#087f62;border:0;border-radius:9px;padding:12px 17px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.stat{background:#101d35;color:white;padding:22px;border-radius:13px}
+.stat strong{display:block;font-size:30px;color:#55d6a4;margin-top:8px}
+.result{margin-top:18px;padding:17px;border-radius:10px;display:none}
+.safe{background:#e5f8ed;color:#17683c}
+.warning{background:#fff1d9;color:#895500}
+.danger{background:#ffe5e5;color:#a32626}
+.muted{color:#718096;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+td,th{text-align:left;padding:12px;border-bottom:1px solid #e5eaf0;overflow-wrap:anywhere}
+th{color:#63728a}
+.price{font-size:34px;font-weight:bold;color:#087f62}
+footer{text-align:center;padding:30px;color:#7b8797}
+ul{line-height:2}
+.qr-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.qr-preview{display:none;max-width:100%;width:360px;border-radius:12px;margin-top:15px;background:#101d35}
+.qr-file{display:block;margin:14px 0;padding:12px;border:1px dashed #b8c5d6;border-radius:10px;background:#f8fafc}
+.qr-result{overflow-wrap:anywhere}
+.premium-tag{display:inline-block;background:#fff1d9;color:#895500;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+/* Payment demo */
+.demo-banner{background:#fff1d9;color:#895500;padding:14px;border-radius:10px;font-weight:bold}
+.field{display:block;margin:14px 0}
+.field input{display:block;width:100%;margin-top:6px}
+.ok-text{color:#17683c;font-weight:bold}
+.bad-text{color:#a32626;font-weight:bold}
+
+/* AI assistant */
+.chat-box{height:360px;overflow-y:auto;background:#f4f7fb;border-radius:10px;padding:15px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.msg{max-width:85%;padding:11px 14px;border-radius:12px;white-space:pre-line;line-height:1.5;overflow-wrap:anywhere}
+.msg.bot{background:white;align-self:flex-start}
+.msg.user{background:#087f62;color:white;align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+
+.primary:disabled{background:#9aa8b8;cursor:default}
+.qr-file input{width:100%;min-width:0}
+.stat strong{overflow-wrap:anywhere}
+@media(max-width:480px){td,th{padding:8px 5px;font-size:13px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛡 FraudShield</div>
+  <nav>
+    <button onclick="showPage('home')">Home</button>
+    <button id="navQr" onclick="showPage('qr')">QR Scanner 🔒</button>
+    <button onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('pricing')">Pricing</button>
+    <button onclick="showPage('transactions')">Transactions</button>
+    <button id="navAssistant" onclick="showPage('assistant')">AI Assistant 🔒</button>
+    <button onclick="showPage('about')">About</button>
+  </nav>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+  <div class="hero">
+    <h1>Stay Safe Online</h1>
+    <p>Check suspicious links before you click them.</p>
+  </div>
+  <div class="panel">
+    <h2>🔍 Link Security Checker</h2>
+    <p class="muted">Paste a website URL to check for suspicious signs.</p>
+    <div class="input-row">
+      <input id="urlInput" placeholder="https://example.com">
+      <button class="primary" onclick="checkURL()">Check Link</button>
+    </div>
+    <div id="result" class="result"></div>
+  </div>
+  <div class="stats">
+    <div class="stat">Total checks<strong id="homeCount">0</strong></div>
+    <div class="stat">Safe links<strong id="homeSafe">0</strong></div>
+    <div class="stat">Risky links<strong id="homeRisk">0</strong></div>
+  </div>
+</section>
+
+<section id="qr" class="page">
+  <h1>QR Code Security Scanner</h1>
+  <p class="muted">Scan a QR code with your camera or choose an image from your device.</p>
+  <div class="panel">
+    <div class="premium-tag">⭐ PREMIUM FEATURE</div>
+    <h2>Scan QR Code</h2>
+    <p>FraudShield reads the QR code and checks whether its content contains a suspicious website link.</p>
+    <div class="qr-actions">
+      <button class="primary" onclick="startCamera()">📷 Open Camera</button>
+      <button class="secondary" onclick="stopCamera()">Stop Camera</button>
+    </div>
+    <label class="qr-file">
+      <b>Upload QR image from your gallery</b><br>
+      <span class="muted">Choose one image. FraudShield only reads the selected file.</span>
+      <input id="qrFile" type="file" accept="image/*" onchange="scanQRFile(event)" style="display:block;margin-top:10px">
+    </label>
+    <video id="qrVideo" class="qr-preview" playsinline></video>
+    <canvas id="qrCanvas" hidden></canvas>
+    <div id="qrResult" class="result qr-result"></div>
+  </div>
+  <div class="panel">
+    <h3>How it protects you</h3>
+    <ul>
+      <li>Reads the information encoded in a QR code.</li>
+      <li>Analyzes website links using FraudShield's URL warning rules.</li>
+      <li>Shows the decoded text or link and explains possible warning signs.</li>
+      <li>Does not automatically open the link.</li>
+    </ul>
+    <p class="muted"><b>Privacy:</b> Camera access is requested only after you press “Open Camera”. Photo access is limited to the image you select. This prototype processes the image in your browser.</p>
+    <p class="muted"><b>Note:</b> A QR code usually stores text or a link, not the image itself. If it links to an image or file, this prototype checks the destination URL, but does not download or inspect the file.</p>
+  </div>
+</section>
+
+<section id="dashboard" class="page">
+  <h1>Dashboard</h1>
+  <p class="muted">Your online security activity.</p>
+  <div class="stats">
+    <div class="stat">Total checks<strong id="dashCount">0</strong></div>
+    <div class="stat">Safe links<strong id="dashSafe">0</strong></div>
+    <div class="stat">Risky links<strong id="dashRisk">0</strong></div>
+  </div>
+  <div class="panel">
+    <h2>Recent Activity</h2>
+    <div id="recent">No checks yet.</div>
+  </div>
+</section>
+
+<section id="pricing" class="page">
+  <h1>Choose Your Plan</h1>
+  <p class="muted">Security solutions for individuals and businesses.</p>
+
+  <div class="stats">
+
+    <!-- BASIC PLAN -->
+    <div class="card">
+      <h2>Basic</h2>
+      <div class="price">₸0</div>
+      <p>Free forever</p>
+      <ul>
+        <li>Basic link checks</li>
+        <li>Risk indicators</li>
+      </ul>
+      <button id="basicBtn" class="primary" onclick="basicInfo()">Current Plan</button>
+    </div>
+
+    <!-- PREMIUM PLAN -->
+    <div class="card">
+      <h2>Premium</h2>
+      <div class="price">₸2,990</div>
+      <p>Per month</p>
+      <ul>
+        <li>Advanced link protection</li>
+        <li>QR code scanner (camera and image upload)</li>
+        <li>QR destination link analysis</li>
+        <li>AI Assistant (demo)</li>
+        <li>Detailed security reports</li>
+        <li>Priority support</li>
+      </ul>
+      <button id="premiumBtn" class="primary" onclick="openCheckout()">Get Premium</button>
+    </div>
+
+    <!-- CORPORATE PLAN -->
+    <div class="card">
+      <h2>Corporate Solution</h2>
+      <div class="price">₸2,000,000</div>
+      <p>Business solution</p>
+      <ul>
+        <li>Corporate cybersecurity protection</li>
+        <li>Multiple employee accounts</li>
+        <li>Advanced link monitoring</li>
+        <li>Detailed security reports</li>
+        <li>Dedicated technical support</li>
+        <li>Business security management</li>
+      </ul>
+      <button class="primary"
+        onclick="alert('Contact us: corporate@fraudshield.kz')">
+        Contact Sales
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- DEMO CHECKOUT (Premium only) -->
+<section id="checkout" class="page">
+  <h1>Premium — Demo Payment</h1>
+  <div class="panel">
+    <div class="demo-banner">⚠️ ДЕМО-РЕЖИМ. Настоящие деньги не списываются. Не вводите данные настоящей карты.</div>
+    <p><b>Тариф:</b> Premium, 1 месяц — <b>₸2,990</b></p>
+    <p><b>Демо-баланс:</b> <span class="demoBalance"></span></p>
+    <p class="muted">
+      Вымышленные тестовые карты:<br>
+      <b>0000 0000 0000 0001</b> — успешная оплата<br>
+      <b>0000 0000 0000 0002</b> — отказ банка (симуляция)
+    </p>
+    <label class="field">Номер тестовой карты
+      <input id="cardInput" inputmode="numeric" maxlength="19" autocomplete="off"
+             placeholder="0000 0000 0000 0001" oninput="formatCard(this)">
+    </label>
+    <button id="payBtn" class="primary" onclick="payPremium()">Pay ₸2,990 (Demo)</button>
+    <button class="secondary" onclick="useTestCard()">Вставить тестовую карту</button>
+    <button class="secondary" onclick="showPage('pricing')">Назад</button>
+    <div id="payResult" class="result" role="status"></div>
+  </div>
+</section>
+
+<section id="transactions" class="page">
+  <h1>Transactions</h1>
+  <p class="muted">Демонстрационные операции. Это не настоящие платежи.</p>
+  <div class="stats">
+    <div class="stat">Demo balance<strong class="demoBalance"></strong></div>
+    <div class="stat">Current plan<strong id="planName">Basic</strong></div>
+  </div>
+  <div class="panel">
+    <button class="secondary" onclick="resetPaymentDemo()">↺ Reset Demo</button>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Date / ID</th><th>Description</th><th>Card</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="txRows"></tbody>
+      </table>
+    </div>
+    <p id="emptyTx" class="muted">No transactions yet.</p>
+  </div>
+</section>
+
+<section id="assistant" class="page">
+  <h1>AI Assistant</h1>
+  <div class="premium-tag">⭐ PREMIUM FEATURE</div>
+  <p class="muted">Демо-помощник: отвечает по заранее заданным правилам. Можно писать по-русски или по-английски.</p>
+  <div class="panel">
+    <div id="chatBox" class="chat-box" aria-live="polite"></div>
+    <div class="chips">
+      <button class="secondary" onclick="askAssistant('Что такое фишинг?')">Что такое фишинг?</button>
+      <button class="secondary" onclick="askAssistant('Я ввёл данные карты на подозрительном сайте')">Я ввёл данные карты</button>
+      <button class="secondary" onclick="askAssistant('Как создать надёжный пароль?')">Надёжный пароль</button>
+      <button class="secondary" onclick="askAssistant('Как проверить QR-код?')">Проверка QR</button>
+    </div>
+    <div class="input-row">
+      <input id="chatInput" placeholder="Напишите вопрос или вставьте ссылку..." maxlength="500">
+      <button class="primary" onclick="sendChat()">Send</button>
+    </div>
+    <p class="muted">Не отправляйте пароли, SMS-коды и данные карт.</p>
+  </div>
+</section>
+
+<section id="about" class="page">
+  <h1>About FraudShield</h1>
+  <div class="panel">
+    <h2>What is FraudShield?</h2>
+    <p>FraudShield is a prototype designed to help users identify suspicious links and avoid online scams.</p>
+    <h2>How does it work?</h2>
+    <p>The prototype analyzes the URL and checks for warning signs, such as:</p>
+    <ul>
+      <li>Websites without HTTPS encryption.</li>
+      <li>Suspicious words in the URL.</li>
+      <li>Unusual domain names.</li>
+      <li>IP addresses used instead of domain names.</li>
+      <li>Known URL shortener services.</li>
+    </ul>
+    <h2>Premium QR Scanner</h2>
+    <p>Premium users can scan QR codes with their camera or upload a selected QR image. The prototype decodes the QR content and applies the same basic URL warning rules when the QR contains a web link.</p>
+    <p><b>Important:</b> This is a demonstration using simple URL rules. It does not connect to a real malware or phishing database and cannot guarantee that a website is safe. QR destinations are not opened automatically, and linked files are not downloaded or inspected.</p>
+    <h2>Privacy</h2>
+    <p>Link check statistics and demo transactions are stored locally in your browser. They are not uploaded to a server. Chat messages are not saved.</p>
+    <p>QR Scanner and AI Assistant are Premium features. Payments are simulated. The AI Assistant is a rule-based demo and is not connected to an AI model.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>© 2026 FraudShield | Your safety matters.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+let cameraStream = null;
+let cameraFrame = null;
+
+function loadData(key,fallback){
+  try{ return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch(e){ return fallback; }
+}
+function saveData(key,value){
+  try{ localStorage.setItem(key,JSON.stringify(value)); }catch(e){}
+}
+
+let historyData = loadData("fraudshield_history",[]);
+
+const PREMIUM_PAGES=["qr","assistant"];
+function showPage(id){
+  if(PREMIUM_PAGES.includes(id) && !isPremium()){
+    openCheckout();
+    showPayMessage("warning","🔒 QR Scanner и AI Assistant доступны только в Premium. Оплатите демо-подписку.");
+    return;
+  }
+  if(id!=="qr") stopCamera();
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  updateDashboard();
+  updatePayment();
+}
+function requirePremium(){
+  if(isPremium()) return true;
+  stopCamera();
+  showPage("qr");
+  return false;
+}
+
+function analyzeURL(raw){
+  let reasons=[];
+  let url;
+  try{
+    url=new URL(raw);
+    if(!["http:","https:"].includes(url.protocol)) reasons.push("Unusual URL protocol");
+  }catch(e){
+    return {domain:"Invalid URL",score:100,reasons:["Invalid URL format"],status:"High Risk"};
+  }
+
+  const host=url.hostname.toLowerCase();
+  if(url.protocol!=="https:") reasons.push("Website does not use HTTPS");
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) reasons.push("Uses an IP address instead of a domain");
+  if(host.includes("xn--")) reasons.push("Domain contains encoded international characters");
+  if(host.split(".").length>4) reasons.push("Unusually many subdomains");
+  if(/login|verify|secure|account|password|payment|free|prize|wallet/i.test(url.href))
+    reasons.push("Contains words often used in phishing links");
+  if(/(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd)$/.test(host))
+    reasons.push("Uses a URL shortening service");
+  if(/\.(zip|mov|click|top|xyz)$/i.test(host))
+    reasons.push("Uses a domain extension that may require extra caution");
+  if(url.username || url.password) reasons.push("Contains embedded login credentials");
+
+  let score=Math.min(100,reasons.length*25);
+  let status=score>=50?"High Risk":score>=25?"Suspicious":"No obvious warning signs";
+  return {domain:host,score,reasons,status};
+}
+
+function checkURL(){
+  let raw=document.getElementById("urlInput").value.trim();
+  let box=document.getElementById("result");
+  if(!raw){
+    box.style.display="block";
+    box.className="result warning";
+    box.innerHTML="Please enter a URL first.";
+    return;
+  }
+  if(!/^https?:\/\//i.test(raw)) raw="https://"+raw;
+
+  let result=analyzeURL(raw);
+  let item={
+    date:new Date().toLocaleString(),
+    url:raw,
+    domain:result.domain,
+    score:result.score,
+    status:result.status,
+    reasons:result.reasons
+  };
+  historyData.unshift(item);
+  saveData("fraudshield_history",historyData);
+
+  box.style.display="block";
+  box.className="result "+(result.score>=50?"danger":result.score>=25?"warning":"safe");
+  box.innerHTML=`
+    <h3>${result.score>=50?"⚠️":result.score>=25?"🟠":"✅"} ${result.status}</h3>
+    <p><b>Destination domain:</b> ${escapeHTML(result.domain)}</p>
+    <p><b>Risk score:</b> ${result.score}/100</p>
+    <p><b>Warning signs:</b></p>
+    ${result.reasons.length?'<ul>'+result.reasons.map(x=>'<li>'+escapeHTML(x)+'</li>').join('')+'</ul>':'No obvious warning signs were detected by the basic rules.'}
+    <p class="muted">This is an approximate rule-based result, not a verified security scan.</p>
+  `;
+  document.getElementById("urlInput").value="";
+  updateDashboard();
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function updateDashboard(){
+  let total=historyData.length;
+  let safe=historyData.filter(x=>x.score<25).length;
+  let risk=total-safe;
+  ["homeCount","dashCount"].forEach(id=>document.getElementById(id).textContent=total);
+  ["homeSafe","dashSafe"].forEach(id=>document.getElementById(id).textContent=safe);
+  ["homeRisk","dashRisk"].forEach(id=>document.getElementById(id).textContent=risk);
+
+  document.getElementById("recent").innerHTML=historyData.length?
+    historyData.slice(0,5).map(x=>`<p><b>${escapeHTML(x.domain)}</b> — ${escapeHTML(x.status)}</p>`).join(""):
+    "No checks yet.";
+
+}
+
+function showQRMessage(message, type="warning"){
+  const box=document.getElementById("qrResult");
+  box.style.display="block";
+  box.className="result qr-result "+type;
+  box.textContent=message;
+}
+
+function handleQRText(decodedText){
+  stopCamera();
+  if(!requirePremium()) return;
+  const text=String(decodedText || "").trim();
+  if(!text){
+    showQRMessage("No readable information was found in this QR code.","warning");
+    return;
+  }
+
+  let candidate=text;
+  const looksLikeURL=/^(https?:\/\/|www\.)/i.test(candidate) || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(candidate);
+  if(looksLikeURL){
+    if(!/^https?:\/\//i.test(candidate)) candidate="https://"+candidate;
+    const result=analyzeURL(candidate);
+    const item={
+      date:new Date().toLocaleString(),
+      url:candidate,
+      domain:result.domain,
+      score:result.score,
+      status:result.status,
+      reasons:result.reasons
+    };
+    historyData.unshift(item);
+    saveData("fraudshield_history",historyData);
+    updateDashboard();
+
+    const box=document.getElementById("qrResult");
+    box.style.display="block";
+    box.className="result qr-result "+(result.score>=50?"danger":result.score>=25?"warning":"safe");
+    box.innerHTML=`
+      <h3>${result.score>=50?"⚠️":result.score>=25?"🟠":"✅"} ${escapeHTML(result.status)}</h3>
+      <p><b>QR destination:</b> ${escapeHTML(result.domain)}</p>
+      <p><b>Risk score:</b> ${result.score}/100</p>
+      <p><b>Decoded link:</b> ${escapeHTML(candidate)}</p>
+      <p><b>Warning signs:</b></p>
+      ${result.reasons.length?'<ul>'+result.reasons.map(x=>'<li>'+escapeHTML(x)+'</li>').join('')+'</ul>':'No obvious warning signs were detected by the basic rules.'}
+      <p class="muted">This is an approximate rule-based result, not a verified security scan. The link was not opened.</p>
+    `;
+  }else{
+    showQRMessage("QR code decoded. Content: "+text+" — This QR does not appear to contain a website link. Review the content before using it.","safe");
+  }
+}
+
+function decodeQRFromImage(image){
+  if(typeof jsQR!=="function"){
+    showQRMessage("QR decoder could not be loaded. Check your internet connection and reload the page.","warning");
+    return;
+  }
+  const canvas=document.getElementById("qrCanvas");
+  const context=canvas.getContext("2d");
+  const maxSide=1400;
+  const scale=Math.min(1,maxSide/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+  canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+  canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+  const code=jsQR(pixels.data,pixels.width,pixels.height);
+  if(code) handleQRText(code.data);
+  else showQRMessage("QR code was not found. Try a clearer, well-lit image with the full QR code visible.","warning");
+}
+
+function scanQRFile(event){
+  if(!requirePremium()) return;
+  stopCamera();
+  const file=event.target.files && event.target.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")){
+    showQRMessage("Please select an image file.","warning");
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=function(){
+    const image=new Image();
+    image.onload=function(){decodeQRFromImage(image);};
+    image.onerror=function(){showQRMessage("The selected image could not be opened.","warning");};
+    image.src=reader.result;
+  };
+  reader.onerror=function(){showQRMessage("Could not read the selected image.","warning");};
+  reader.readAsDataURL(file);
+  event.target.value="";
+}
+
+async function startCamera(){
+  if(!requirePremium()) return;
+  const video=document.getElementById("qrVideo");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showQRMessage("Camera access is unavailable. Open this page using HTTPS or localhost, or upload a QR image instead.","warning");
+    return;
+  }
+  if(typeof jsQR!=="function"){
+    showQRMessage("QR decoder could not be loaded. Check your internet connection and reload the page.","warning");
+    return;
+  }
+  try{
+    stopCamera();
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"}},
+      audio:false
+    });
+    if(!document.getElementById("qr").classList.contains("active")){ stopCamera(); return; }
+    video.srcObject=cameraStream;
+    video.style.display="block";
+    await video.play();
+    showQRMessage("Camera is on. Hold the QR code in front of the camera.","warning");
+    scanCameraFrame();
+  }catch(error){
+    showQRMessage("Camera permission was not granted or the camera is unavailable. You can upload a QR image instead.","warning");
+  }
+}
+
+function scanCameraFrame(){
+  const video=document.getElementById("qrVideo");
+  const canvas=document.getElementById("qrCanvas");
+  if(!cameraStream || video.readyState!==video.HAVE_ENOUGH_DATA) {
+    if(cameraStream) cameraFrame=requestAnimationFrame(scanCameraFrame);
+    return;
+  }
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  const context=canvas.getContext("2d");
+  context.drawImage(video,0,0,canvas.width,canvas.height);
+  const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+  const code=jsQR(pixels.data,pixels.width,pixels.height);
+  if(code){
+    handleQRText(code.data);
+    return;
+  }
+  cameraFrame=requestAnimationFrame(scanCameraFrame);
+}
+
+function stopCamera(){
+  if(cameraFrame) cancelAnimationFrame(cameraFrame);
+  cameraFrame=null;
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
+  }
+  const video=document.getElementById("qrVideo");
+  if(video){
+    video.pause();
+    video.srcObject=null;
+    video.style.display="none";
+  }
+}
+
+/* ===== DEMO PAYMENT ===== */
+const PRICE=2990;
+const START_BALANCE=10000;
+const TEST_CARDS={"0000000000000001":"success","0000000000000002":"declined"};
+
+function newPaymentState(){
+  return {balance:START_BALANCE,premiumUntil:0,transactions:[]};
+}
+let payment=loadData("fraudshield_payment",newPaymentState());
+let paying=false;
+let payTimer=null;
+
+function money(n){ return "₸"+n.toLocaleString("en-US"); }
+function isPremium(){ return payment.premiumUntil>Date.now(); }
+
+function basicInfo(){
+  alert(isPremium()?"Premium (demo) is active now.":"You are using the Basic plan!");
+}
+
+function openCheckout(){
+  document.getElementById("payResult").style.display="none";
+  document.getElementById("cardInput").value="";
+  showPage("checkout");
+}
+
+function formatCard(input){
+  input.value=input.value.replace(/\D/g,"").slice(0,16).replace(/(.{4})(?=.)/g,"$1 ");
+}
+
+function useTestCard(){
+  document.getElementById("cardInput").value="0000 0000 0000 0001";
+}
+
+function showPayMessage(type,text){
+  let box=document.getElementById("payResult");
+  box.style.display="block";
+  box.className="result "+type;
+  box.textContent=text;
+}
+
+function payPremium(){
+  if(paying) return;
+  if(isPremium()){ showPayMessage("warning","Premium уже активен."); return; }
+
+  let input=document.getElementById("cardInput");
+  let card=input.value.replace(/\s/g,"");
+  // Принимаются только вымышленные карты из списка; другие номера не сохраняются
+  if(!Object.prototype.hasOwnProperty.call(TEST_CARDS,card)){
+    input.value="";
+    showPayMessage("danger","Это демо: принимаются только тестовые карты, указанные выше. Не вводите настоящую карту.");
+    return;
+  }
+  if(payment.balance<PRICE){ showPayMessage("danger","Недостаточно средств на демо-балансе."); return; }
+
+  paying=true;
+  updatePayment();
+  showPayMessage("warning","⏳ Обработка демо-платежа...");
+
+  payTimer=setTimeout(()=>{
+    let success=TEST_CARDS[card]==="success";
+    if(success){
+      payment.balance-=PRICE;
+      payment.premiumUntil=Date.now()+30*24*60*60*1000;
+    }
+    payment.transactions.unshift({
+      id:"DEMO-"+Date.now().toString(36).toUpperCase(),
+      date:new Date().toLocaleString(),
+      description:"FraudShield Premium (1 month)",
+      card:"•••• "+card.slice(-4),
+      amount:PRICE,
+      success:success
+    });
+    saveData("fraudshield_payment",payment);
+    paying=false;
+    input.value="";
+    updatePayment();
+
+    if(success){
+      showPayMessage("safe","✅ Оплата прошла (демо). С демо-баланса списано "+money(PRICE)+". Premium активен на 30 дней: QR Scanner и AI Assistant открыты. Операция есть в разделе Transactions.");
+    }else{
+      showPayMessage("danger","❌ Банк отклонил операцию (симуляция). Деньги не списаны.");
+    }
+  },1200);
+}
+
+function updatePayment(){
+  document.querySelectorAll(".demoBalance").forEach(el=>el.textContent=money(payment.balance));
+  let premium=isPremium();
+  document.getElementById("planName").textContent=premium?"Premium ⭐":"Basic";
+
+  let premiumBtn=document.getElementById("premiumBtn");
+  premiumBtn.textContent=premium?
+    "Active until "+new Date(payment.premiumUntil).toLocaleDateString():"Get Premium";
+  premiumBtn.disabled=premium;
+  document.getElementById("basicBtn").textContent=premium?"Basic":"Current Plan";
+  document.getElementById("payBtn").disabled=paying||premium;
+
+  document.getElementById("navQr").textContent=premium?"QR Scanner":"QR Scanner 🔒";
+  document.getElementById("navAssistant").textContent=premium?"AI Assistant":"AI Assistant 🔒";
+
+  document.getElementById("txRows").innerHTML=payment.transactions.map(t=>`
+    <tr>
+      <td>${escapeHTML(t.date)}<br><span class="muted">${escapeHTML(t.id)}</span></td>
+      <td>${escapeHTML(t.description)}</td>
+      <td>${escapeHTML(t.card)}</td>
+      <td>${t.success?"−":""}${money(Number(t.amount))}</td>
+      <td class="${t.success?"ok-text":"bad-text"}">${t.success?"Paid (demo)":"Declined"}</td>
+    </tr>`).join("");
+  document.getElementById("emptyTx").style.display=payment.transactions.length?"none":"block";
+}
+
+function resetPaymentDemo(){
+  if(confirm("Reset demo balance, Premium and transactions?")){
+    clearTimeout(payTimer);
+    paying=false;
+    payment=newPaymentState();
+    stopCamera();
+    document.getElementById("qrResult").style.display="none";
+    document.getElementById("chatBox").innerHTML="";
+    greet();
+    saveData("fraudshield_payment",payment);
+    document.getElementById("payResult").style.display="none";
+    updatePayment();
+  }
+}
+
+/* ===== AI ASSISTANT (rule-based demo) ===== */
+const ANSWERS=[
+  {keys:/ввел|ввёл|ввела|украл|украли|списали|взломал|взломали|перешел|перешёл|перешла|отправил|сообщил|stolen|hacked|i entered|i clicked|lost money/i,
+   ru:"Действуйте спокойно, но быстро:\n1. Если вводили данные карты или называли код — сразу заблокируйте карту через приложение банка или по номеру на карте.\n2. Если вводили пароль — смените его на настоящем сайте, и везде, где он повторяется.\n3. Включите двухфакторную защиту.\n4. Если скачали файл, не открывайте его и проверьте устройство антивирусом.\n5. Если пропали деньги — сообщите в банк и полицию (в Казахстане — 102). Сохраните скриншоты.\nЕсли вы только открыли ссылку и ничего не вводили, закройте страницу и ничего не скачивайте.",
+   en:"Act quickly:\n1. If you shared card data or a code, block the card through your bank.\n2. Change any password you entered, everywhere you reuse it.\n3. Turn on two-factor authentication.\n4. Do not open downloaded files; scan your device.\n5. If money is missing, contact your bank and the police. Keep screenshots."},
+  {keys:/sms|смс|код из|одноразов|otp|cvv|code/i,
+   ru:"Никому не сообщайте SMS-коды, CVV и PIN — даже тем, кто представляется сотрудником банка или полиции. Положите трубку и сами позвоните в банк по официальному номеру.",
+   en:"Never share SMS codes, CVV or PIN, even with someone claiming to be your bank. Hang up and call the official number."},
+  {keys:/парол|password/i,
+   ru:"Надёжный пароль:\n• не короче 12–16 символов, можно фразу из нескольких случайных слов;\n• свой для каждого сайта;\n• без имени и даты рождения.\nИспользуйте менеджер паролей и двухфакторную защиту.",
+   en:"Use a long, unique password for every site (12–16+ characters). A password manager and two-factor authentication help a lot."},
+  {keys:/qr|кюар/i,
+   ru:"Откройте вкладку QR Scanner: включите камеру или загрузите картинку с QR-кодом. Сканер покажет содержимое и признаки риска, ссылка не откроется автоматически.",
+   en:"Open the QR Scanner tab, use the camera or upload a QR image. The link is shown and checked but not opened."},
+  {keys:/фишинг|phishing|мошенн|обман|scam|fraud/i,
+   ru:"Фишинг — это обман, при котором мошенники выдают себя за банк, магазин или знакомого, чтобы получить пароли, данные карты или деньги.\nПризнаки: спешка и угрозы, неожиданный выигрыш, странный адрес сайта, просьба назвать код.",
+   en:"Phishing is when scammers pretend to be a trusted company or person to get passwords, card data or money. Warning signs: urgency, surprise prizes, odd web addresses, requests for codes."},
+  {keys:/премиум|premium|оплат|купить|подписк|тариф|pay|price|buy/i,
+   ru:"Premium стоит ₸2,990 в месяц. Откройте Pricing → Get Premium и используйте тестовую карту 0000 0000 0000 0001. Это демо: настоящие деньги не списываются. Операция появится в Transactions.",
+   en:"Premium is ₸2,990 per month. Open Pricing → Get Premium and use test card 0000 0000 0000 0001. This is a demo: no real money is charged."},
+  {keys:/ссылк|сайт|link|website|url/i,
+   ru:"Вставьте ссылку прямо в этот чат, и я проверю её по простым правилам. Не открывайте подозрительную ссылку.",
+   en:"Paste the link here and I will check it with basic rules. Do not open a suspicious link."},
+  {keys:/привет|здравствуй|салем|сәлем|hello|^hi\b|hey/i,
+   ru:"Здравствуйте! Спросите про фишинг, пароли, SMS-коды или пришлите ссылку для проверки.",
+   en:"Hello! Ask me about phishing, passwords or SMS codes, or send a link to check."}
+];
+
+const REASONS_RU={
+  "Invalid URL format":"неверный формат ссылки",
+  "Unusual URL protocol":"необычный протокол",
+  "Website does not use HTTPS":"нет HTTPS",
+  "Uses an IP address instead of a domain":"IP-адрес вместо домена",
+  "Domain contains encoded international characters":"закодированные символы в домене",
+  "Unusually many subdomains":"слишком много поддоменов",
+  "Contains words often used in phishing links":"слова, частые в фишинговых ссылках",
+  "Uses a URL shortening service":"сервис сокращения ссылок",
+  "Uses a domain extension that may require extra caution":"доменная зона, требующая осторожности",
+  "Contains embedded login credentials":"логин или пароль внутри ссылки"
+};
+
+function getReply(text){
+  const ru=/[а-яё]/i.test(text);
+  const link=text.match(/https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?|\b\d{1,3}(?:\.\d{1,3}){3}(?:\/\S*)?/i);
+  const incident=ANSWERS[0];
+  const words=link?text.replace(link[0],""):text;
+
+  let linkReply="";
+  if(link){
+    let raw=link[0].replace(/[.,!?)]+$/,"");
+    if(!/^https?:\/\//i.test(raw)) raw="https://"+raw;
+    const r=analyzeURL(raw);
+    const list=r.reasons.map(x=>"• "+(ru?(REASONS_RU[x]||x):x)).join("\n");
+    const statusRu={"High Risk":"высокий риск","Suspicious":"подозрительно","No obvious warning signs":"явных признаков не найдено"};
+    linkReply=(ru?"Проверка: ":"Check: ")+r.domain+"\n"+(ru?statusRu[r.status]:r.status)+" ("+r.score+"/100)"+
+      (list?"\n"+list:"")+"\n"+
+      (ru?"Это простая проверка по правилам, она не гарантирует безопасность.":"This is a basic rule check and does not guarantee safety.");
+  }
+
+  // Если человек уже пострадал, сначала даём срочные советы
+  if(incident.keys.test(words)){
+    return (ru?incident.ru:incident.en)+(linkReply?"\n\n"+linkReply:"");
+  }
+  if(linkReply) return linkReply;
+
+  const found=ANSWERS.find(a=>a.keys.test(text));
+  if(found) return ru?found.ru:found.en;
+  return ru?
+    "Я демо-помощник и пока не знаю ответа. Спросите про фишинг, пароли, SMS-коды, Premium или пришлите ссылку.":
+    "I am a demo assistant and do not know that yet. Ask about phishing, passwords, SMS codes, Premium, or send a link.";
+}
+
+function addMessage(who,text){
+  const box=document.getElementById("chatBox");
+  const el=document.createElement("div");
+  el.className="msg "+who;
+  el.textContent=text;
+  box.appendChild(el);
+  box.scrollTop=box.scrollHeight;
+}
+
+function askAssistant(text){
+  if(!isPremium()){ showPage("assistant"); return; }
+  // Скрываем длинные наборы цифр, похожие на номер карты
+  const safeText=text.replace(/\d(?:[ -]?\d){12,18}/g,"[номер скрыт]");
+  addMessage("user",safeText);
+  addMessage("bot",getReply(safeText));
+}
+
+function sendChat(){
+  const input=document.getElementById("chatInput");
+  const text=input.value.trim();
+  if(!text) return;
+  input.value="";
+  askAssistant(text);
+}
+
+function greet(){
+  addMessage("bot","Здравствуйте! Я помощник FraudShield (демо). Спросите о мошенничестве или вставьте ссылку.");
+}
+
+[["urlInput",checkURL],["chatInput",sendChat],["cardInput",payPremium]].forEach(([id,action])=>{
+  document.getElementById(id).addEventListener("keydown",e=>{ if(e.key==="Enter") action(); });
+});
+
+greet();
+updateDashboard();
+updatePayment();
+
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
