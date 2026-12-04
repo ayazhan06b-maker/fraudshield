@@ -1,4 +1,4 @@
-const CACHE="fraudshield-v5";
+const CACHE="fraudshield-v6";
 const QR="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const FILES=["./","./index.html","./manifest.json","./config.js","./account.js","./icon-192.png","./icon-512.png"];
 

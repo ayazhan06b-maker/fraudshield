@@ -358,14 +358,16 @@ ul{line-height:2}
         <button type="button" id="tabIn">Вход</button>
       </div>
       <input class="only-up" id="authName" maxlength="50" autocomplete="name" placeholder="Имя и фамилия" aria-label="Имя и фамилия">
-      <input id="authPhone" type="tel" autocomplete="username" placeholder="Номер телефона" aria-label="Номер телефона">
-      <div class="pass"><input id="authPass" type="password" placeholder="Код (не короче 6 символов)" aria-label="Код"><button type="button" data-eye="authPass" aria-label="Показать код">👁</button></div>
-      <div class="pass only-up"><input id="authPass2" type="password" placeholder="Повторите код" aria-label="Повторите код"><button type="button" data-eye="authPass2" aria-label="Показать код">👁</button></div>
+      <input id="authEmail" type="email" autocomplete="username" placeholder="Электронная почта" aria-label="Электронная почта">
+      <input class="only-up" id="authPhone" type="tel" autocomplete="tel" placeholder="Номер телефона" aria-label="Номер телефона">
+      <div class="pass"><input id="authPass" type="password" placeholder="Пароль (не короче 6 символов)" aria-label="Пароль"><button type="button" data-eye="authPass" aria-label="Показать пароль">👁</button></div>
+      <div class="pass only-up"><input id="authPass2" type="password" placeholder="Повторите пароль" aria-label="Повторите пароль"><button type="button" data-eye="authPass2" aria-label="Показать пароль">👁</button></div>
       <button type="button" id="submitBtn" class="submit">Создать аккаунт</button>
-      <p class="hint">SMS не отправляются. Не используйте коды из SMS и пароли от банка.</p>
+      <p class="hint">Не используйте пароль от почты или банка.</p>
     </div>
     <div id="userBox" hidden>
       <p><b>Имя:</b> <span id="userName"></span></p>
+      <p><b>Почта:</b> <span id="userEmail"></span></p>
       <p><b>Телефон:</b> <span id="userPhone"></span></p>
       <p><b>Тариф:</b> <span id="userPlan"></span></p>
       <button id="signOutBtn" class="submit">Выйти</button>

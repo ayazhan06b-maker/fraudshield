@@ -51,6 +51,7 @@
     const meta = (user && user.user_metadata) || {};
     $("userName").textContent = meta.name || "";
     $("userPhone").textContent = meta.phone || "";
+    $("userEmail").textContent = (user && user.email) || "";
     $("userPlan").textContent = premium ? "Premium до " + until : "Basic";
     $("txRows").innerHTML = rows.map(t => `<tr>
       <td>${escapeHTML(new Date(t.created_at).toLocaleString("ru-RU"))}<br><span class="muted">#${escapeHTML(t.id)}</span></td>
@@ -77,25 +78,28 @@
   async function auth(isSignUp){
     if(!db) return msg("authResult","danger","База данных не загрузилась. Обновите страницу.");
     const name = $("authName").value.trim(), code = $("authPass").value;
+    const email = $("authEmail").value.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("authResult","warning","Введите электронную почту.");
     let digits = $("authPhone").value.replace(/\D/g,"");
     if(digits.length === 11 && digits[0] === "8") digits = "7" + digits.slice(1);
     if(digits.length === 10 && digits[0] === "7") digits = "7" + digits;
-    if(digits.length < 11 || digits.length > 15) return msg("authResult","warning","Введите номер телефона полностью, например +7 701 123 45 67.");
     if(isSignUp && !name) return msg("authResult","warning","Введите имя.");
-    if(code.length < 6) return msg("authResult","warning","Код должен быть не короче 6 символов.");
-    if(isSignUp && code !== $("authPass2").value) return msg("authResult","warning","Коды не совпадают.");
-    // SMS не отправляются: из номера делается технический логин для базы
-    const email = digits + "@ayazhan06b-maker.github.io";
+    if(isSignUp && (digits.length < 11 || digits.length > 15)) return msg("authResult","warning","Введите номер телефона полностью, например +7 701 123 45 67.");
+    if(code.length < 6) return msg("authResult","warning","Пароль должен быть не короче 6 символов.");
+    if(isSignUp && code !== $("authPass2").value) return msg("authResult","warning","Пароли не совпадают.");
     const r = isSignUp
-      ? await db.auth.signUp({email, password:code, options:{data:{name, phone:"+" + digits}}})
+      ? await db.auth.signUp({email, password:code, options:{data:{name, phone:"+" + digits}, emailRedirectTo: location.href.split("#")[0]}})
       : await db.auth.signInWithPassword({email, password:code});
     if(r.error){
       const m = r.error.message;
-      return msg("authResult","danger", /already registered/i.test(m) ? "Этот номер уже зарегистрирован. Нажмите «Войти»."
-        : /invalid login/i.test(m) ? "Неверный номер или код." : "Ошибка: " + m);
+      return msg("authResult","danger", /already registered/i.test(m) ? "Эта почта уже зарегистрирована. Откройте «Вход»."
+        : /invalid login/i.test(m) ? "Неверная почта или пароль."
+        : /not confirmed/i.test(m) ? "Почта ещё не подтверждена."
+        : /security purposes|rate limit/i.test(m) ? "Слишком много попыток. Подождите немного и повторите."
+        : "Ошибка: " + m);
     }
     $("authPass").value = $("authPass2").value = "";
-    if(isSignUp && !r.data.session) return msg("authResult","warning","Аккаунт не активирован: владельцу сайта нужно отключить Confirm email в Supabase.");
+    if(isSignUp && !r.data.session) return msg("authResult","safe","Проверьте почту и подтвердите адрес, затем откройте «Вход».");
   }
 
   async function sendReceipt(){
@@ -119,7 +123,7 @@
   $("txNote").textContent = "Ваши заявки на оплату.";
   $("demoBalanceCard").hidden = true;
   $("resetBtn").hidden = true;
-  $("privacyText").textContent = "Имя, номер телефона, подписка и заявки на оплату хранятся в базе данных (Supabase). Статистика проверок ссылок хранится в вашем браузере. Сообщения чата не сохраняются.";
+  $("privacyText").textContent = "Имя, почта, номер телефона, подписка и заявки на оплату хранятся в базе данных (Supabase). Статистика проверок ссылок хранится в вашем браузере. Сообщения чата не сохраняются.";
   $("premiumNote").textContent = "QR Scanner и AI Assistant — функции Premium. AI Assistant работает по заданным правилам и не подключён к AI-модели.";
   if(cfg.PAY_LINK){ $("payLink").href = cfg.PAY_LINK; $("payLink").hidden = false; }
   else { $("receiptBtn").disabled = true; msg("realResult","warning","Приём оплаты ещё не подключён."); }
