@@ -1,0 +1,144 @@
+/* Аккаунты и оплата через базу данных. Включается, когда заполнен config.js */
+(function(){
+  const cfg = window.FS_CONFIG || {};
+  const $ = id => document.getElementById(id);
+  if(!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return; // иначе сайт работает в демо-режиме
+
+  let db = null, user = null, profile = null, rows = [];
+  const STATUS = {pending:"На проверке", approved:"Оплачено", rejected:"Отклонено"};
+
+  function msg(id, type, text){
+    const b = $(id); b.style.display = "block"; b.className = "result " + type; b.textContent = text;
+  }
+
+  // Подменяем демо-логику настоящей
+  window.isPremium = () => !!(profile && profile.premium_until && new Date(profile.premium_until) > new Date());
+
+  window.openCheckout = function(plan){
+    if(plan) selectPlan(plan);
+    $("realResult").style.display = "none";
+    if(!user){ showPage("account"); msg("authResult","warning","Сначала войдите или зарегистрируйтесь."); return; }
+    showPage("checkout");
+  };
+
+  window.showPayMessage = function(type, text){
+    if(!user){ msg("authResult","warning","🔒 Это Premium-функция. Войдите в аккаунт и оформите подписку."); showPage("account"); }
+    else msg("realResult","warning","🔒 Эта функция доступна только в Premium.");
+  };
+
+  window.basicInfo = () => alert(isPremium() ? "Premium активен." : "У вас тариф Basic.");
+
+  window.updatePayment = function(){
+    const premium = isPremium();
+    const until = premium ? new Date(profile.premium_until).toLocaleDateString("ru-RU") : "";
+    $("planName").textContent = premium ? "Premium ⭐" : "Basic";
+    $("basicBtn").textContent = premium ? "Basic" : "Current Plan";
+    $("premiumBtn").textContent = premium ? "Продлить (до " + until + ")" : "1 месяц";
+    $("premium3Btn").textContent = premium ? "Продлить на 3 месяца" : "3 месяца";
+    $("premiumBtn").disabled = false;
+    $("navQr").textContent = premium ? "QR Scanner" : "QR Scanner 🔒";
+    $("navAssistant").textContent = premium ? "AI Assistant" : "AI Assistant 🔒";
+    $("navAccount").textContent = user ? "Мой аккаунт" : "Войти";
+    $("authForm").hidden = !!user;
+    $("userBox").hidden = !user;
+    const meta = (user && user.user_metadata) || {};
+    $("userName").textContent = meta.name || "";
+    $("userPhone").textContent = meta.phone || "";
+    $("userPlan").textContent = premium ? "Premium до " + until : "Basic";
+    $("txRows").innerHTML = rows.map(t => `<tr>
+      <td>${escapeHTML(new Date(t.created_at).toLocaleString("ru-RU"))}<br><span class="muted">#${escapeHTML(t.id)}</span></td>
+      <td>Premium, ${t.plan === "m1" ? "1 месяц" : "3 месяца"}</td>
+      <td>Чек ${escapeHTML(t.receipt_no)}</td>
+      <td>${money(Number(t.amount))}</td>
+      <td class="${t.status === "rejected" ? "bad-text" : "ok-text"}">${STATUS[t.status] || ""}</td></tr>`).join("");
+    $("emptyTx").style.display = rows.length ? "none" : "block";
+  };
+
+  async function refresh(){
+    if(!user){ profile = null; rows = []; updatePayment(); return; }
+    const id = user.id;
+    const [p, t] = await Promise.all([
+      db.from("profiles").select("premium_until").eq("id", id).single(),
+      db.from("payments").select("*").order("created_at", {ascending:false})
+    ]);
+    if(!user || user.id !== id) return; // пока грузили, пользователь вышел или сменился
+    profile = p.data; rows = t.data || [];
+    if(p.error || t.error) msg("authResult","danger","Не удалось загрузить данные аккаунта.");
+    updatePayment();
+  }
+
+  async function auth(isSignUp){
+    if(!db) return msg("authResult","danger","База данных не загрузилась. Обновите страницу.");
+    const name = $("authName").value.trim(), code = $("authPass").value;
+    let digits = $("authPhone").value.replace(/\D/g,"");
+    if(digits.length === 11 && digits[0] === "8") digits = "7" + digits.slice(1);
+    if(digits.length === 10 && digits[0] === "7") digits = "7" + digits;
+    if(digits.length < 11 || digits.length > 15) return msg("authResult","warning","Введите номер телефона полностью, например +7 701 123 45 67.");
+    if(isSignUp && !name) return msg("authResult","warning","Введите имя.");
+    if(code.length < 6) return msg("authResult","warning","Код должен быть не короче 6 символов.");
+    // SMS не отправляются: из номера делается технический логин для базы
+    const email = digits + "@ayazhan06b-maker.github.io";
+    const r = isSignUp
+      ? await db.auth.signUp({email, password:code, options:{data:{name, phone:"+" + digits}}})
+      : await db.auth.signInWithPassword({email, password:code});
+    if(r.error){
+      const m = r.error.message;
+      return msg("authResult","danger", /already registered/i.test(m) ? "Этот номер уже зарегистрирован. Нажмите «Войти»."
+        : /invalid login/i.test(m) ? "Неверный номер или код." : "Ошибка: " + m);
+    }
+    $("authPass").value = "";
+    if(isSignUp && !r.data.session) return msg("authResult","warning","Аккаунт не активирован: владельцу сайта нужно отключить Confirm email в Supabase.");
+    msg("authResult","safe","Вы вошли.");
+  }
+
+  async function sendReceipt(){
+    const receipt = $("receiptInput").value.trim();
+    if(!cfg.PAY_LINK) return msg("realResult","warning","Приём оплаты ещё не подключён.");
+    if(receipt.length < 4) return msg("realResult","warning","Введите номер чека.");
+    $("receiptBtn").disabled = true;
+    const r = await db.rpc("submit_payment", {p_plan: $("planSelect").value, p_receipt: receipt});
+    $("receiptBtn").disabled = false;
+    if(r.error) return msg("realResult","danger", r.error.code === "23505" ? "Этот чек уже отправлен." : "Не удалось отправить: " + r.error.message);
+    $("receiptInput").value = "";
+    msg("realResult","safe","Заявка отправлена. Premium включится после проверки платежа.");
+    refresh();
+  }
+
+  // Переключаем страницы из демо в настоящий режим
+  $("navAccount").hidden = false;
+  $("demoCheckout").hidden = true;
+  $("realCheckout").hidden = false;
+  $("checkoutTitle").textContent = "Оплата Premium";
+  $("txNote").textContent = "Ваши заявки на оплату.";
+  $("demoBalanceCard").hidden = true;
+  $("resetBtn").hidden = true;
+  $("privacyText").textContent = "Имя, номер телефона, подписка и заявки на оплату хранятся в базе данных (Supabase). Статистика проверок ссылок хранится в вашем браузере. Сообщения чата не сохраняются.";
+  $("premiumNote").textContent = "QR Scanner и AI Assistant — функции Premium. AI Assistant работает по заданным правилам и не подключён к AI-модели.";
+  if(cfg.PAY_LINK){ $("payLink").href = cfg.PAY_LINK; $("payLink").hidden = false; }
+  else { $("receiptBtn").disabled = true; msg("realResult","warning","Приём оплаты ещё не подключён."); }
+  $("signInBtn").onclick = () => auth(false);
+  $("signUpBtn").onclick = () => auth(true);
+  $("signOutBtn").onclick = async () => { await db.auth.signOut(); stopCamera(); $("chatBox").innerHTML = ""; greet(); showPage("home"); };
+  $("receiptBtn").onclick = sendReceipt;
+  $("refreshBtn").onclick = refresh;
+  $("authPass").addEventListener("keydown", e => { if(e.key === "Enter") auth(false); });
+  // Демо-ответ помощника про цену заменяем на настоящий
+  const price = ANSWERS.find(a => a.keys.test("premium"));
+  price.ru = "Premium: ₸1,990 за 1 месяц или ₸4,990 за 3 месяца. Войдите в аккаунт и откройте Pricing.";
+  price.en = "Premium is ₸1,990 for 1 month or ₸4,990 for 3 months. Sign in and open Pricing.";
+  updatePayment();
+
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+  s.onerror = () => msg("authResult","danger","Не удалось подключиться к базе данных. Проверьте интернет.");
+  s.onload = () => {
+    db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    db.auth.onAuthStateChange((_e, session) => {
+      const next = session ? session.user : null;
+      if(!next || !user || next.id !== user.id){ profile = null; rows = []; }
+      user = next;
+      setTimeout(refresh, 0);
+    });
+  };
+  document.head.appendChild(s);
+})();

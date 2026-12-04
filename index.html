@@ -115,6 +115,7 @@ ul{line-height:2}
     <button onclick="showPage('transactions')">Transactions</button>
     <button id="navAssistant" onclick="showPage('assistant')">AI Assistant 🔒</button>
     <button onclick="showPage('about')">About</button>
+    <button id="navAccount" onclick="showPage('account')" hidden>Войти</button>
   </nav>
 </header>
 
@@ -209,8 +210,10 @@ ul{line-height:2}
     <!-- PREMIUM PLAN -->
     <div class="card">
       <h2>Premium</h2>
-      <div class="price">₸2,990</div>
-      <p>Per month</p>
+      <div class="price">₸1,990</div>
+      <p>1 месяц</p>
+      <div class="price">₸4,990</div>
+      <p>3 месяца</p>
       <ul>
         <li>Advanced link protection</li>
         <li>QR code scanner (camera and image upload)</li>
@@ -219,13 +222,16 @@ ul{line-height:2}
         <li>Detailed security reports</li>
         <li>Priority support</li>
       </ul>
-      <button id="premiumBtn" class="primary" onclick="openCheckout()">Get Premium</button>
+      <div class="qr-actions">
+        <button id="premiumBtn" class="primary" onclick="openCheckout('m1')">1 месяц</button>
+        <button id="premium3Btn" class="primary" onclick="openCheckout('m3')">3 месяца</button>
+      </div>
     </div>
 
     <!-- CORPORATE PLAN -->
     <div class="card">
       <h2>Corporate Solution</h2>
-      <div class="price">₸2,000,000</div>
+      <div class="price">₸990,000</div>
       <p>Business solution</p>
       <ul>
         <li>Corporate cybersecurity protection</li>
@@ -246,11 +252,25 @@ ul{line-height:2}
 
 <!-- DEMO CHECKOUT (Premium only) -->
 <section id="checkout" class="page">
-  <h1>Premium — Demo Payment</h1>
-  <div class="panel">
+  <h1 id="checkoutTitle">Premium — Demo Payment</h1>
+  <label class="field">Тариф
+    <select id="planSelect" onchange="selectPlan(this.value)" style="display:block;padding:12px;margin-top:6px;font-size:16px">
+      <option value="m1">1 месяц — ₸1,990</option>
+      <option value="m3">3 месяца — ₸4,990</option>
+    </select>
+  </label>
+  <div id="realCheckout" class="panel" hidden>
+    <p>1. Оплатите выбранный тариф.</p>
+    <p><a id="payLink" class="primary" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" hidden>Оплатить через Kaspi</a></p>
+    <p>2. Введите номер чека. Мы проверим платёж и включим Premium.</p>
+    <label class="field">Номер чека<input id="receiptInput" maxlength="64" autocomplete="off"></label>
+    <button id="receiptBtn" class="primary">Отправить на проверку</button>
+    <button class="secondary" onclick="showPage('pricing')">Назад</button>
+    <div id="realResult" class="result" role="status"></div>
+  </div>
+  <div class="panel" id="demoCheckout">
     <div class="demo-banner">⚠️ ДЕМО-РЕЖИМ. Настоящие деньги не списываются. Не вводите данные настоящей карты.</div>
-    <p><b>Тариф:</b> Premium, 1 месяц — <b>₸2,990</b></p>
-    <p><b>Демо-баланс:</b> <span class="demoBalance"></span></p>
+        <p><b>Демо-баланс:</b> <span class="demoBalance"></span></p>
     <p class="muted">
       Вымышленные тестовые карты:<br>
       <b>0000 0000 0000 0001</b> — успешная оплата<br>
@@ -260,7 +280,7 @@ ul{line-height:2}
       <input id="cardInput" inputmode="numeric" maxlength="19" autocomplete="off"
              placeholder="0000 0000 0000 0001" oninput="formatCard(this)">
     </label>
-    <button id="payBtn" class="primary" onclick="payPremium()">Pay ₸2,990 (Demo)</button>
+    <button id="payBtn" class="primary" onclick="payPremium()">Pay ₸1,990 (Demo)</button>
     <button class="secondary" onclick="useTestCard()">Вставить тестовую карту</button>
     <button class="secondary" onclick="showPage('pricing')">Назад</button>
     <div id="payResult" class="result" role="status"></div>
@@ -269,13 +289,14 @@ ul{line-height:2}
 
 <section id="transactions" class="page">
   <h1>Transactions</h1>
-  <p class="muted">Демонстрационные операции. Это не настоящие платежи.</p>
+  <p id="txNote" class="muted">Демонстрационные операции. Это не настоящие платежи.</p>
   <div class="stats">
-    <div class="stat">Demo balance<strong class="demoBalance"></strong></div>
+    <div class="stat" id="demoBalanceCard">Demo balance<strong class="demoBalance"></strong></div>
     <div class="stat">Current plan<strong id="planName">Basic</strong></div>
   </div>
   <div class="panel">
-    <button class="secondary" onclick="resetPaymentDemo()">↺ Reset Demo</button>
+    <button id="resetBtn" class="secondary" onclick="resetPaymentDemo()">↺ Reset Demo</button>
+    <button id="refreshBtn" class="secondary" onclick="updatePayment()">Обновить</button>
     <div style="overflow-x:auto">
       <table>
         <thead><tr><th>Date / ID</th><th>Description</th><th>Card</th><th>Amount</th><th>Status</th></tr></thead>
@@ -306,6 +327,27 @@ ul{line-height:2}
   </div>
 </section>
 
+<section id="account" class="page">
+  <h1>Аккаунт</h1>
+  <div class="panel">
+    <div id="authForm">
+      <label class="field">Имя<input id="authName" maxlength="50" autocomplete="name"></label>
+      <label class="field">Номер телефона<input id="authPhone" type="tel" placeholder="+7 701 123 45 67" autocomplete="username"></label>
+      <label class="field">Ваш код (придумайте, не короче 6 символов)<input id="authPass" type="password" autocomplete="current-password"></label>
+      <button id="signInBtn" class="primary">Войти</button>
+      <button id="signUpBtn" class="secondary">Зарегистрироваться</button>
+      <p class="muted">Имя нужно только при регистрации. Не используйте коды из SMS и пароли от банка.</p>
+    </div>
+    <div id="userBox" hidden>
+      <p><b>Имя:</b> <span id="userName"></span></p>
+      <p><b>Телефон:</b> <span id="userPhone"></span></p>
+      <p><b>Тариф:</b> <span id="userPlan"></span></p>
+      <button id="signOutBtn" class="secondary">Выйти</button>
+    </div>
+    <div id="authResult" class="result" role="status"></div>
+  </div>
+</section>
+
 <section id="about" class="page">
   <h1>About FraudShield</h1>
   <div class="panel">
@@ -324,8 +366,8 @@ ul{line-height:2}
     <p>Premium users can scan QR codes with their camera or upload a selected QR image. The prototype decodes the QR content and applies the same basic URL warning rules when the QR contains a web link.</p>
     <p><b>Important:</b> This is a demonstration using simple URL rules. It does not connect to a real malware or phishing database and cannot guarantee that a website is safe. QR destinations are not opened automatically, and linked files are not downloaded or inspected.</p>
     <h2>Privacy</h2>
-    <p>Link check statistics and demo transactions are stored locally in your browser. They are not uploaded to a server. Chat messages are not saved.</p>
-    <p>QR Scanner and AI Assistant are Premium features. Payments are simulated. The AI Assistant is a rule-based demo and is not connected to an AI model.</p>
+    <p id="privacyText">Link check statistics and demo transactions are stored locally in your browser. They are not uploaded to a server. Chat messages are not saved.</p>
+    <p id="premiumNote">QR Scanner and AI Assistant are Premium features. Payments are simulated. The AI Assistant is a rule-based demo and is not connected to an AI model.</p>
   </div>
 </section>
 
@@ -604,7 +646,13 @@ function stopCamera(){
 }
 
 /* ===== DEMO PAYMENT ===== */
-const PRICE=2990;
+const PLANS={m1:{price:1990,days:30,name:"1 month"},m3:{price:4990,days:90,name:"3 months"}};
+let plan="m1";
+function selectPlan(id){
+  plan=PLANS[id]?id:"m1";
+  document.getElementById("planSelect").value=plan;
+  document.getElementById("payBtn").textContent="Pay "+money(PLANS[plan].price)+" (Demo)";
+}
 const START_BALANCE=10000;
 const TEST_CARDS={"0000000000000001":"success","0000000000000002":"declined"};
 
@@ -622,7 +670,8 @@ function basicInfo(){
   alert(isPremium()?"Premium (demo) is active now.":"You are using the Basic plan!");
 }
 
-function openCheckout(){
+function openCheckout(id){
+  if(id) selectPlan(id);
   document.getElementById("payResult").style.display="none";
   document.getElementById("cardInput").value="";
   showPage("checkout");
@@ -655,7 +704,8 @@ function payPremium(){
     showPayMessage("danger","Это демо: принимаются только тестовые карты, указанные выше. Не вводите настоящую карту.");
     return;
   }
-  if(payment.balance<PRICE){ showPayMessage("danger","Недостаточно средств на демо-балансе."); return; }
+  const chosen=PLANS[plan];
+  if(payment.balance<chosen.price){ showPayMessage("danger","Недостаточно средств на демо-балансе."); return; }
 
   paying=true;
   updatePayment();
@@ -664,15 +714,15 @@ function payPremium(){
   payTimer=setTimeout(()=>{
     let success=TEST_CARDS[card]==="success";
     if(success){
-      payment.balance-=PRICE;
-      payment.premiumUntil=Date.now()+30*24*60*60*1000;
+      payment.balance-=chosen.price;
+      payment.premiumUntil=Date.now()+chosen.days*24*60*60*1000;
     }
     payment.transactions.unshift({
       id:"DEMO-"+Date.now().toString(36).toUpperCase(),
       date:new Date().toLocaleString(),
-      description:"FraudShield Premium (1 month)",
+      description:"FraudShield Premium ("+chosen.name+")",
       card:"•••• "+card.slice(-4),
-      amount:PRICE,
+      amount:chosen.price,
       success:success
     });
     saveData("fraudshield_payment",payment);
@@ -681,7 +731,7 @@ function payPremium(){
     updatePayment();
 
     if(success){
-      showPayMessage("safe","✅ Оплата прошла (демо). С демо-баланса списано "+money(PRICE)+". Premium активен на 30 дней: QR Scanner и AI Assistant открыты. Операция есть в разделе Transactions.");
+      showPayMessage("safe","✅ Оплата прошла (демо). С демо-баланса списано "+money(chosen.price)+". Premium активен на "+chosen.days+" дней: QR Scanner и AI Assistant открыты. Операция есть в разделе Transactions.");
     }else{
       showPayMessage("danger","❌ Банк отклонил операцию (симуляция). Деньги не списаны.");
     }
@@ -695,7 +745,8 @@ function updatePayment(){
 
   let premiumBtn=document.getElementById("premiumBtn");
   premiumBtn.textContent=premium?
-    "Active until "+new Date(payment.premiumUntil).toLocaleDateString():"Get Premium";
+    "Active until "+new Date(payment.premiumUntil).toLocaleDateString():"1 месяц";
+  document.getElementById("premium3Btn").disabled=premium;
   premiumBtn.disabled=premium;
   document.getElementById("basicBtn").textContent=premium?"Basic":"Current Plan";
   document.getElementById("payBtn").disabled=paying||premium;
@@ -747,8 +798,8 @@ const ANSWERS=[
    ru:"Фишинг — это обман, при котором мошенники выдают себя за банк, магазин или знакомого, чтобы получить пароли, данные карты или деньги.\nПризнаки: спешка и угрозы, неожиданный выигрыш, странный адрес сайта, просьба назвать код.",
    en:"Phishing is when scammers pretend to be a trusted company or person to get passwords, card data or money. Warning signs: urgency, surprise prizes, odd web addresses, requests for codes."},
   {keys:/премиум|premium|оплат|купить|подписк|тариф|pay|price|buy/i,
-   ru:"Premium стоит ₸2,990 в месяц. Откройте Pricing → Get Premium и используйте тестовую карту 0000 0000 0000 0001. Это демо: настоящие деньги не списываются. Операция появится в Transactions.",
-   en:"Premium is ₸2,990 per month. Open Pricing → Get Premium and use test card 0000 0000 0000 0001. This is a demo: no real money is charged."},
+   ru:"Premium: ₸1,990 за 1 месяц или ₸4,990 за 3 месяца. Откройте Pricing, выберите срок и используйте тестовую карту 0000 0000 0000 0001. Это демо: настоящие деньги не списываются. Операция появится в Transactions.",
+   en:"Premium is ₸1,990 for 1 month or ₸4,990 for 3 months. Open Pricing, choose a period and use test card 0000 0000 0000 0001. This is a demo: no real money is charged."},
   {keys:/ссылк|сайт|link|website|url/i,
    ru:"Вставьте ссылку прямо в этот чат, и я проверю её по простым правилам. Не открывайте подозрительную ссылку.",
    en:"Paste the link here and I will check it with basic rules. Do not open a suspicious link."},
@@ -842,5 +893,7 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
+<script src="config.js"></script>
+<script src="account.js"></script>
 </body>
 </html>
