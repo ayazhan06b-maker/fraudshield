@@ -279,11 +279,13 @@ ul{line-height:2}
     </select>
   </label>
   <div id="realCheckout" class="panel" hidden>
-    <p>1. Оплатите выбранный тариф.</p>
+    <p>1. Выберите тариф выше и переведите деньги.</p>
     <p><a id="payLink" class="primary" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" hidden>Оплатить через Kaspi</a></p>
-    <p>2. Введите номер чека. Мы проверим платёж и включим Premium.</p>
+    <p>Карта для перевода:<br><b id="cardNumber" style="font-size:22px"></b><br><span id="cardOwner"></span></p>
+    <p>2. Прикрепите чек и напишите его номер.</p>
+    <label class="field">Чек (фото или PDF)<input id="receiptFile" type="file" accept="image/*,application/pdf"></label>
     <label class="field">Номер чека<input id="receiptInput" maxlength="64" autocomplete="off"></label>
-    <button id="receiptBtn" class="primary">Отправить на проверку</button>
+    <button id="receiptBtn" class="primary">Подтвердить</button>
     <button class="secondary" onclick="showPage('pricing')">Назад</button>
     <div id="realResult" class="result" role="status"></div>
   </div>

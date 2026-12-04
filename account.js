@@ -12,7 +12,13 @@
   }
 
   // Подменяем демо-логику настоящей
-  window.isPremium = () => !!(profile && profile.premium_until && new Date(profile.premium_until) > new Date());
+  // Учебный режим: доступ после «Подтвердить» хранится в этом браузере, чек не проверяется
+  function premiumEnd(){
+    let local = 0;
+    try { if(user) local = Number(localStorage.getItem("fs_premium_" + user.id)) || 0; } catch(e){}
+    return Math.max(local, Date.parse((profile && profile.premium_until) || "") || 0);
+  }
+  window.isPremium = () => premiumEnd() > Date.now();
 
   // Без входа открыта только страница регистрации
   const openPage = window.showPage;
@@ -37,7 +43,7 @@
 
   window.updatePayment = function(){
     const premium = isPremium();
-    const until = premium ? new Date(profile.premium_until).toLocaleDateString("ru-RU") : "";
+    const until = premium ? new Date(premiumEnd()).toLocaleDateString("ru-RU") : "";
     $("planName").textContent = premium ? "Premium ⭐" : "Basic";
     $("basicBtn").textContent = premium ? "Basic" : "Current Plan";
     $("premiumBtn").textContent = premium ? "Продлить (до " + until + ")" : "1 месяц";
@@ -104,14 +110,23 @@
 
   async function sendReceipt(){
     const receipt = $("receiptInput").value.trim();
-    if(!cfg.PAY_LINK) return msg("realResult","warning","Приём оплаты ещё не подключён.");
+    if(!$("receiptFile").files[0]) return msg("realResult","warning","Прикрепите чек.");
     if(receipt.length < 4) return msg("realResult","warning","Введите номер чека.");
+    if(!user) return showPage("account");
+    const id = user.id, plan = $("planSelect").value;
     $("receiptBtn").disabled = true;
-    const r = await db.rpc("submit_payment", {p_plan: $("planSelect").value, p_receipt: receipt});
+    // Номер чека записываем в базу; файл чека никуда не отправляется
+    let error = null;
+    try { error = (await db.rpc("submit_payment", {p_plan: plan, p_receipt: receipt})).error; }
+    catch(e){ error = e; }
     $("receiptBtn").disabled = false;
-    if(r.error) return msg("realResult","danger", r.error.code === "23505" ? "Этот чек уже отправлен." : "Не удалось отправить: " + r.error.message);
-    $("receiptInput").value = "";
-    msg("realResult","safe","Заявка отправлена. Premium включится после проверки платежа.");
+    if(error && error.code === "23505") return msg("realResult","danger","Этот чек уже отправлен.");
+    const until = Math.max(Date.now(), premiumEnd()) + (plan === "m1" ? 30 : 90) * 86400000;
+    try { localStorage.setItem("fs_premium_" + id, until); }
+    catch(e){ return msg("realResult","danger","Браузер не даёт сохранить доступ."); }
+    $("receiptInput").value = $("receiptFile").value = "";
+    msg("realResult","safe","Доступ открыт ✅ QR Scanner и AI Assistant доступны.");
+    updatePayment();
     refresh();
   }
 
@@ -126,7 +141,8 @@
   $("privacyText").textContent = "Имя, почта, номер телефона, подписка и заявки на оплату хранятся в базе данных (Supabase). Статистика проверок ссылок хранится в вашем браузере. Сообщения чата не сохраняются.";
   $("premiumNote").textContent = "QR Scanner и AI Assistant — функции Premium. AI Assistant работает по заданным правилам и не подключён к AI-модели.";
   if(cfg.PAY_LINK){ $("payLink").href = cfg.PAY_LINK; $("payLink").hidden = false; }
-  else { $("receiptBtn").disabled = true; msg("realResult","warning","Приём оплаты ещё не подключён."); }
+  $("cardNumber").textContent = cfg.CARD || "";
+  $("cardOwner").textContent = cfg.CARD_OWNER || "";
   let signUp = true;
   function setMode(up){
     signUp = up;
