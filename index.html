@@ -101,6 +101,25 @@ ul{line-height:2}
 .qr-file input{width:100%;min-width:0}
 .stat strong{overflow-wrap:anywhere}
 @media(max-width:480px){td,th{padding:8px 5px;font-size:13px}}
+/* Регистрация */
+.auth-hero,.auth-card{max-width:440px;margin:0 auto}
+.auth-hero{background:linear-gradient(160deg,#101d35,#087f62);color:white;padding:26px 24px 48px;border-radius:18px 18px 0 0}
+.auth-hero h1{margin:0 0 12px;font-size:26px}
+.auth-hero p{margin:0;font-size:24px;font-weight:bold;line-height:1.3}
+.auth-hero span{color:#55d6a4}
+.auth-card{background:#1b2a45;color:white;padding:22px;border-radius:26px;margin-top:-24px;position:relative}
+.tabs{display:flex;background:#263856;border-radius:30px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;border:0;background:none;color:#b9c5da;padding:13px;border-radius:26px;font-size:15px;font-weight:bold;cursor:pointer}
+.tabs button.on{background:#087f62;color:white}
+.auth-card input{display:block;width:100%;min-width:0;margin:0 0 12px;padding:17px 20px;border:1px solid transparent;border-radius:30px;background:#263856;color:white}
+.auth-card input:focus{outline:none;border-color:#55d6a4}
+.auth-card input::placeholder{color:#9fadc6}
+.pass{position:relative}
+.pass input{padding-right:56px}
+.pass button{position:absolute;right:10px;top:9px;border:0;background:none;font-size:18px;padding:8px;cursor:pointer;opacity:.7}
+.submit{width:100%;border:0;border-radius:30px;background:#087f62;color:white;padding:16px;font-size:16px;font-weight:bold;cursor:pointer}
+.hint{color:#9fadc6;font-size:13px;text-align:center}
+#authForm:not(.signup) .only-up{display:none}
 </style>
 </head>
 <body>
@@ -328,21 +347,28 @@ ul{line-height:2}
 </section>
 
 <section id="account" class="page">
-  <h1>Аккаунт</h1>
-  <div class="panel">
-    <div id="authForm">
-      <label class="field">Имя<input id="authName" maxlength="50" autocomplete="name"></label>
-      <label class="field">Номер телефона<input id="authPhone" type="tel" placeholder="+7 701 123 45 67" autocomplete="username"></label>
-      <label class="field">Ваш код (придумайте, не короче 6 символов)<input id="authPass" type="password" autocomplete="current-password"></label>
-      <button id="signInBtn" class="primary">Войти</button>
-      <button id="signUpBtn" class="secondary">Зарегистрироваться</button>
-      <p class="muted">Имя нужно только при регистрации. Не используйте коды из SMS и пароли от банка.</p>
+  <div class="auth-hero">
+    <h1>🛡 FraudShield</h1>
+    <p>Проверяйте ссылки и QR-коды <span>до того, как открыть</span></p>
+  </div>
+  <div class="auth-card">
+    <div id="authForm" class="signup">
+      <div class="tabs">
+        <button type="button" id="tabUp" class="on">Регистрация</button>
+        <button type="button" id="tabIn">Вход</button>
+      </div>
+      <input class="only-up" id="authName" maxlength="50" autocomplete="name" placeholder="Имя и фамилия" aria-label="Имя и фамилия">
+      <input id="authPhone" type="tel" autocomplete="username" placeholder="Номер телефона" aria-label="Номер телефона">
+      <div class="pass"><input id="authPass" type="password" placeholder="Код (не короче 6 символов)" aria-label="Код"><button type="button" data-eye="authPass" aria-label="Показать код">👁</button></div>
+      <div class="pass only-up"><input id="authPass2" type="password" placeholder="Повторите код" aria-label="Повторите код"><button type="button" data-eye="authPass2" aria-label="Показать код">👁</button></div>
+      <button type="button" id="submitBtn" class="submit">Создать аккаунт</button>
+      <p class="hint">SMS не отправляются. Не используйте коды из SMS и пароли от банка.</p>
     </div>
     <div id="userBox" hidden>
       <p><b>Имя:</b> <span id="userName"></span></p>
       <p><b>Телефон:</b> <span id="userPhone"></span></p>
       <p><b>Тариф:</b> <span id="userPlan"></span></p>
-      <button id="signOutBtn" class="secondary">Выйти</button>
+      <button id="signOutBtn" class="submit">Выйти</button>
     </div>
     <div id="authResult" class="result" role="status"></div>
   </div>
