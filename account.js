@@ -166,6 +166,21 @@
   const price = ANSWERS.find(a => a.keys.test("premium"));
   price.ru = "Premium: ₸1,990 за 1 месяц или ₸4,990 за 3 месяца. Войдите в аккаунт и откройте Pricing.";
   price.en = "Premium is ₸1,990 for 1 month or ₸4,990 for 3 months. Sign in and open Pricing.";
+  // Настоящий ИИ через функцию chat в Supabase
+  window.askAssistant = async function(text){
+    if(!isPremium()) return showPage("assistant");
+    const safe = text.replace(/\d(?:[ -]?\d){12,18}/g, "[номер скрыт]");
+    addMessage("user", safe);
+    let answer = "";
+    try {
+      const r = await db.functions.invoke("chat", {body: {text: safe}});
+      if(!r.error) answer = r.data.answer;
+    } catch(e){}
+    addMessage("bot", answer || "ИИ сейчас недоступен.");
+  };
+  document.querySelector("#assistant p.muted").textContent = "ИИ-помощник (Google Gemini). Не вводите личные данные: сообщения отправляются в Google и могут использоваться для улучшения его сервисов.";
+  $("premiumNote").textContent = "QR Scanner и AI Assistant — функции Premium. AI Assistant использует Google Gemini.";
+  $("privacyText").textContent = $("privacyText").textContent.replace("Сообщения чата не сохраняются.", "Сообщения чата отправляются в Google Gemini.");
   updatePayment();
   lockSite();
   showPage("account");
